@@ -1,0 +1,4 @@
+# Preserve model/config/source bytes: their SHA256 values are audit evidence.
+* -text
+*.md text eol=lf
+

@@ -1,0 +1,45 @@
+[Unit]
+Description=Shared Binance public spot one-second market data
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=quant-market-data
+Group=quant-market-data
+WorkingDirectory=/opt/quant-market-data/current
+ExecStart=/opt/quant-runtime/collector-venv/bin/python -B -m market_data --config /etc/quant-market-data/config.json
+Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=30
+TimeoutStopSec=30
+KillMode=control-group
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+UMask=0027
+ReadOnlyPaths=/opt/quant-market-data /opt/quant-runtime /etc/quant-market-data
+ReadWritePaths=/var/lib/quant-market-data
+MemoryAccounting=yes
+MemoryHigh=320M
+MemoryMax=384M
+TasksMax=32
+LimitNOFILE=1024
+StandardOutput=null
+StandardError=journal
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=50
+
+[Install]
+WantedBy=multi-user.target

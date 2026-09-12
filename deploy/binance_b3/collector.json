@@ -1,0 +1,19 @@
+{
+  "db_path": "/var/lib/quant-market-data/market.db",
+  "log_path": "/var/lib/quant-market-data/logs/market-data.log",
+  "host": "127.0.0.1",
+  "port": 8765,
+  "symbols": ["BTCUSDT", "ETHUSDT"],
+  "rest_url": "https://data-api.binance.vision",
+  "ws_url": "wss://data-stream.binance.vision:443/stream?streams=btcusdt@kline_1s/ethusdt@kline_1s",
+  "max_bytes": 536870912,
+  "retention_days": 7,
+  "queue_size": 8192,
+  "stream_backlog": 1000,
+  "stream_send_timeout": 5,
+  "rest_retries": 5,
+  "retry_base_seconds": 0.5,
+  "repair_interval_seconds": 1,
+  "clock_interval_seconds": 30,
+  "rotation_seconds": 82800
+}
