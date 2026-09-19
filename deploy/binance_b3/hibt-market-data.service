@@ -1,0 +1,41 @@
+[Unit]
+Description=Isolated HIBT public contract index observations
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=300
+StartLimitBurst=10
+
+[Service]
+User=hibt-data
+Group=hibt-data
+WorkingDirectory=/opt/hibt-market-data/current
+ExecStart=/usr/bin/flock -n /var/lib/hibt-market-data/writer.lock /opt/quant-runtime/ops-venv/bin/python -B -m market_data.hibt --db /var/lib/hibt-market-data/quotes.db
+Restart=on-failure
+RestartSec=10
+StateDirectory=hibt-market-data
+StateDirectoryMode=0750
+Environment=PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+UMask=0027
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+ReadWritePaths=/var/lib/hibt-market-data
+InaccessiblePaths=-/etc/b3-outbound -/etc/b3-ops -/run/b3-outbound -/var/lib/b3-paper -/var/lib/b3-outbound
+MemoryHigh=96M
+MemoryMax=128M
+CPUQuota=25%
+TasksMax=16
+LimitNOFILE=256
+LogRateLimitIntervalSec=30s
+LogRateLimitBurst=20
+
+[Install]
+WantedBy=multi-user.target
