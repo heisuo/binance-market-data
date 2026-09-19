@@ -1,6 +1,6 @@
 """Isolated public HIBT index collector. No account credentials or trading API."""
 import argparse,asyncio,json,logging,time,sqlite3
-from aiohttp import web,ClientSession,ClientTimeout,WSMsgType
+from aiohttp import web,ClientSession,ClientTimeout,WSMsgType,ClientError
 from .hibt_protocol import parse_quote,SYMBOLS
 from .hibt_store import QuoteStore,now_ms
 
@@ -11,13 +11,14 @@ class Collector:
     def __init__(self,store):
         self.store=store; self.connected=False; self.last={}; self.error=None
         self.started=now_ms(); self.last_maintenance=0; self.task=None
+        self.last_hard_error=self.store.status().get('last_hard_error')
     def health(self):
         at=now_ms()
         if self.task is not None and self.task.done(): self.error='storage_failure'; self.connected=False
         fresh=all(s in self.last and -1000<=at-self.last[s]<=5000 for s in ('BTCUSDT','ETHUSDT'))
         return dict(component='hibt',exchange='hibt',price_type='index',ready=self.connected and fresh and not self.error,
             connected=self.connected,started_at_ms=self.started,heartbeat_at_ms=at,
-            last_quotes=self.last,error=self.error,database_bytes=self.store.size())
+            last_quotes=self.last,error=self.error,last_hard_error=self.last_hard_error,database_bytes=self.store.size())
     async def run(self):
         while True:
             connection=None
@@ -44,7 +45,10 @@ class Collector:
             except asyncio.CancelledError: raise
             except Exception as exc:
                 self.error=('storage_failure' if isinstance(exc,(sqlite3.Error,RuntimeError)) else
-                    'invalid_index' if isinstance(exc,(ValueError,TypeError,KeyError)) else 'connection_unavailable')
+                    'invalid_index' if isinstance(exc,(ValueError,TypeError,KeyError)) else
+                    'connection_unavailable' if isinstance(exc,(ClientError,TimeoutError,ConnectionError)) else 'program_error')
+                if self.error!='connection_unavailable':
+                    self.last_hard_error=dict(at_ms=now_ms(),kind=self.error)
                 LOG.warning('hibt unavailable: %s',self.error)
             finally:
                 self.connected=False
